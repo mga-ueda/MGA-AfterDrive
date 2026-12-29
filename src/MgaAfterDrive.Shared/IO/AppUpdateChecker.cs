@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Net.Http.Headers;
 using System.Text.Json;
 
@@ -113,11 +112,7 @@ public static class AppUpdateChecker
 
         try
         {
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = url,
-                UseShellExecute = true,
-            });
+            ProcessLaunch.StartAsUser(url, string.Empty, string.Empty);
             return true;
         }
         catch (Exception ex) when (

@@ -1,9 +1,10 @@
 using System.Diagnostics;
+using MgaAfterDrive.Native;
 
 namespace MgaAfterDrive.IO;
 
 /// <summary>
-/// 登録アプリの起動（シェル実行）。
+/// 登録アプリの起動（シェル実行）。起動先は通常権限で動かす。
 /// </summary>
 public static class ProcessLaunch
 {
@@ -25,13 +26,10 @@ public static class ProcessLaunch
 
         try
         {
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = trimmed,
-                Arguments = arguments ?? string.Empty,
-                UseShellExecute = true,
-                WorkingDirectory = Path.GetDirectoryName(trimmed) ?? Environment.CurrentDirectory,
-            });
+            StartAsUser(
+                trimmed,
+                arguments ?? string.Empty,
+                Path.GetDirectoryName(trimmed) ?? Environment.CurrentDirectory);
             return true;
         }
         catch (Exception ex) when (
@@ -43,5 +41,25 @@ public static class ProcessLaunch
             error = ex.Message;
             return false;
         }
+    }
+
+    /// <summary>
+    /// 本アプリが昇格中ならエクスプローラー経由で起動し、管理者権限を引き継がせない。
+    /// </summary>
+    internal static void StartAsUser(string file, string arguments, string workingDirectory)
+    {
+        if (Environment.IsPrivilegedProcess)
+        {
+            DesktopShellExecute.Execute(file, arguments, workingDirectory);
+            return;
+        }
+
+        using var _ = Process.Start(new ProcessStartInfo
+        {
+            FileName = file,
+            Arguments = arguments,
+            UseShellExecute = true,
+            WorkingDirectory = workingDirectory,
+        });
     }
 }
